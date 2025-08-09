@@ -1,0 +1,417 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Outlet Stock Form</title>
+<!-- SheetJS for XLSX export -->
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/shim.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root{--bg:#0b1220;--card:#111827;--muted:#9aa6bd;--accent:#fbbf24;--white:#e6eef8}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--white);padding:16px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 30px rgba(2,6,23,.6)}
+  h1{margin:6px 0 10px;font-size:20px;color:var(--accent);text-align:center}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  select,input{width:100%;padding:8px;border-radius:8px;border:1px solid #26303a;background:#07101a;color:var(--white);font-size:14px;box-sizing:border-box}
+  .stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{padding:9px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+  .btn-add{background:#10b981;color:#042a1a}
+  .btn-download{background:#3b82f6;color:white}
+  .btn-cancel{background:#ef4444;color:white}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+  thead th{background:#071322;color:var(--accent);padding:8px;border:1px solid #162028;position:sticky;top:0}
+  th,td{border:1px solid #12202a;padding:6px;text-align:center;vertical-align:middle}
+  tbody tr:nth-child(even){background:#071726}
+  td[contenteditable="true"]{background:#071b23}
+  .small{font-size:12px;color:var(--muted)}
+  @media(max-width:700px){ .form-grid{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Outlet Daily Stock Entry</h1>
+
+      <!-- top form -->
+      <div class="form-grid" id="mainForm">
+
+        <div>
+          <label>Title</label>
+          <input id="reportTitle" placeholder="Report Title (editable)" value="Stock Data Report">
+        </div>
+
+        <div>
+          <label>Date</label>
+          <input id="reportDate" type="date">
+        </div>
+
+        <div>
+          <label>District Name</label>
+          <select id="districtSelect"></select>
+        </div>
+
+        <div>
+          <label>Outlet Name</label>
+          <select id="outletSelect"></select>
+        </div>
+
+        <div>
+          <label>Promoter Name</label>
+          <select id="promoterSelect"></select>
+        </div>
+
+        <div>
+          <label>Reporting Manager</label>
+          <select id="reportingSelect"></select>
+        </div>
+
+        <div>
+          <label>Sales Executive</label>
+          <select id="salesSelect"></select>
+        </div>
+
+        <div>
+          <label>Customer (optional)</label>
+          <input id="customerInput" placeholder="Customer name">
+        </div>
+
+      </div>
+
+      <!-- stock input grid -->
+      <h3 class="small" style="margin-top:10px">Stock values (enter numbers)</h3>
+      <div class="stock-grid" id="stockGrid">
+        <!-- Singhasan -->
+        <div>
+          <label>Singhasan 750ml</label><input id="singh750" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Singhasan 375ml</label><input id="singh375" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Singhasan 80ml</label><input id="singh80" type="number" min="0" value="0">
+        </div>
+
+        <!-- Rockford Reserve -->
+        <div>
+          <label>Rockford Reserve 750ml</label><input id="rr750" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Rockford Reserve 80ml</label><input id="rr80" type="number" min="0" value="0">
+        </div>
+        <!-- Rockford Classic -->
+        <div>
+          <label>Rockford Classic 750ml</label><input id="rc750" type="number" min="0" value="0">
+        </div>
+
+        <!-- Artic -->
+        <div>
+          <label>Artic 75ml</label><input id="art75" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Artic 80ml</label><input id="art80" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Artic 750ml</label><input id="art750" type="number" min="0" value="0">
+        </div>
+
+        <!-- Artic Green Apple -->
+        <div>
+          <label>Artic-Green Apple 75ml</label><input id="aga75" type="number" min="0" value="0">
+        </div>
+        <div>
+          <label>Artic-Green Apple 80ml</label><input id="aga80" type="number" min="0" value="0">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-add" id="addRowBtn">Add Row</button>
+        <button class="btn btn-download" id="downloadBtn">Download Excel</button>
+        <button class="btn btn-cancel" id="clearBtn">Clear All</button>
+      </div>
+
+      <!-- result table -->
+      <table id="resultTable" aria-label="Stock table">
+        <thead>
+          <tr>
+            <th>S.No</th>
+            <th>District Name</th>
+            <th>Outlet Name</th>
+            <th>Date</th>
+            <th>Promoter Name</th>
+            <th>Reporting Manager</th>
+            <th>Sales Executive</th>
+
+            <th>Singhasan 750ml</th>
+            <th>375ml</th>
+            <th>80ml</th>
+
+            <th>Rockford Reserve 750ml</th>
+            <th>80ml</th>
+
+            <th>Rockford Classic 750ml</th>
+
+            <th>Artic 75ml</th>
+            <th>80ml</th>
+            <th>750ml</th>
+
+            <th>Artic-Green Apple 75ml</th>
+            <th>80ml</th>
+
+            <th>Customer</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <!-- empty initially -->
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+<script>
+/* ---------- preset lists (exact as in your image) ---------- */
+const DISTRICTS = ["KARIMNAGAR","Add new..."];
+const OUTLETS = [
+  "indhunagendra walking","indhunagendra Wines","mandakini wines","sr wines","sammakka sarakka w",
+  "vinakaya wines","telangana walkin mart","mahalaxmi mart","reddy Mart","tirumala wines",
+  "Hansika wines","RRR MART","Raja Rani","Raju Rani wines","Add new..."
+];
+const PROMOTERS = ["D SAIKRISHNA","Add new..."];
+const REPORTING = ["K VEERRAJU","Add new..."];
+const SALES = ["K BHEEMENDAR","Add new..."];
+
+/* populate selects */
+function populateSelect(id, arr){
+  const sel = document.getElementById(id);
+  sel.innerHTML = "";
+  arr.forEach(v=>{
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    sel.appendChild(o);
+  });
+}
+populateSelect("districtSelect", DISTRICTS);
+populateSelect("outletSelect", OUTLETS);
+populateSelect("promoterSelect", PROMOTERS);
+populateSelect("reportingSelect", REPORTING);
+populateSelect("salesSelect", SALES);
+
+/* add-new behaviour for selects */
+function enableAddNew(selectEl, arrRef){
+  selectEl.addEventListener("change", ()=> {
+    if(selectEl.value === "Add new..."){
+      const v = prompt("Enter new value:");
+      if(v && v.trim()){
+        // insert before last 'Add new...'
+        arrRef.splice(arrRef.length-1, 0, v.trim());
+        populateSelect(selectEl.id, arrRef);
+        selectEl.value = v.trim();
+      } else {
+        // reset to first option
+        selectEl.selectedIndex = 0;
+      }
+    }
+  });
+}
+enableAddNew(document.getElementById("districtSelect"), DISTRICTS);
+enableAddNew(document.getElementById("outletSelect"), OUTLETS);
+enableAddNew(document.getElementById("promoterSelect"), PROMOTERS);
+enableAddNew(document.getElementById("reportingSelect"), REPORTING);
+enableAddNew(document.getElementById("salesSelect"), SALES);
+
+/* set default date to today */
+document.getElementById("reportDate").value = new Date().toISOString().slice(0,10);
+
+/* table data handling */
+const tableBody = document.getElementById("tableBody");
+
+function addRowFromForm(){
+  const rowData = {
+    district: document.getElementById("districtSelect").value,
+    outlet: document.getElementById("outletSelect").value,
+    date: document.getElementById("reportDate").value || new Date().toISOString().slice(0,10),
+    promoter: document.getElementById("promoterSelect").value,
+    reporting: document.getElementById("reportingSelect").value,
+    sales: document.getElementById("salesSelect").value,
+    singh750: document.getElementById("singh750").value || 0,
+    singh375: document.getElementById("singh375").value || 0,
+    singh80: document.getElementById("singh80").value || 0,
+    rr750: document.getElementById("rr750").value || 0,
+    rr80: document.getElementById("rr80").value || 0,
+    rc750: document.getElementById("rc750").value || 0,
+    art75: document.getElementById("art75").value || 0,
+    art80: document.getElementById("art80").value || 0,
+    art750: document.getElementById("art750").value || 0,
+    aga75: document.getElementById("aga75").value || 0,
+    aga80: document.getElementById("aga80").value || 0,
+    customer: document.getElementById("customerInput").value || ""
+  };
+
+  appendRow(rowData);
+  clearStockInputs();
+  refreshSerials();
+}
+
+function appendRow(data){
+  const tr = document.createElement("tr");
+
+  // S.No placeholder (will be filled by refreshSerials)
+  const snoTd = document.createElement("td"); snoTd.className = "sno"; tr.appendChild(snoTd);
+
+  // district, outlet, date, promoter, reporting, sales
+  ["district","outlet","date","promoter","reporting","sales"].forEach(k=>{
+    const td = document.createElement("td"); td.contentEditable="true"; td.innerText = data[k] || ""; tr.appendChild(td);
+  });
+
+  // stock columns
+  ["singh750","singh375","singh80","rr750","rr80","rc750","art75","art80","art750","aga75","aga80"].forEach(k=>{
+    const td = document.createElement("td");
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.min = 0; inp.value = data[k] || 0;
+    inp.style.width = "70px"; inp.style.padding="4px"; inp.style.borderRadius="6px"; inp.style.background="#07101a"; inp.style.color="var(--white)";
+    td.appendChild(inp);
+    tr.appendChild(td);
+  });
+
+  // customer
+  const custTd = document.createElement("td"); custTd.contentEditable="true"; custTd.innerText = data.customer || ""; tr.appendChild(custTd);
+
+  // action (delete)
+  const actTd = document.createElement("td");
+  const delBtn = document.createElement("button");
+  delBtn.textContent = "Delete";
+  delBtn.style.padding="6px 8px";
+  delBtn.style.borderRadius="8px";
+  delBtn.style.border="none";
+  delBtn.style.background="#ef4444";
+  delBtn.style.color="white";
+  delBtn.onclick = ()=>{ tr.remove(); refreshSerials(); };
+  actTd.appendChild(delBtn);
+  tr.appendChild(actTd);
+
+  tableBody.appendChild(tr);
+}
+
+/* clear stock inputs after add */
+function clearStockInputs(){
+  ["singh750","singh375","singh80","rr750","rr80","rc750","art75","art80","art750","aga75","aga80","customerInput"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = (el.type === "number") ? 0 : "";
+  });
+}
+
+/* recalc S.No */
+function refreshSerials(){
+  Array.from(tableBody.querySelectorAll("tr")).forEach((tr, idx)=>{
+    const sno = tr.querySelector(".sno");
+    if(sno) sno.innerText = idx + 1;
+  });
+}
+
+/* clear all rows */
+document.getElementById("clearBtn").addEventListener("click", ()=> {
+  if(confirm("Clear all rows?")){ tableBody.innerHTML = ""; refreshSerials(); }
+});
+
+/* add row button */
+document.getElementById("addRowBtn").addEventListener("click", ()=> {
+  // minimal validation: outlet & promoter & district required
+  if(!document.getElementById("outletSelect").value || document.getElementById("outletSelect").value === "Add new..."){
+    alert("Please choose or add an Outlet.");
+    return;
+  }
+  if(!document.getElementById("promoterSelect").value || document.getElementById("promoterSelect").value === "Add new..."){
+    alert("Please choose or add a Promoter.");
+    return;
+  }
+  addRowFromForm();
+});
+
+/* build array of arrays from table for export */
+function tableToAoA(){
+  const title = document.getElementById("reportTitle").value || "";
+  const date = document.getElementById("reportDate").value || new Date().toISOString().slice(0,10);
+
+  const headers = [
+    "S.No","District Name","Outlet Name","Date","Promoter Name","Reporting Manager","Sales Executive",
+    "Singhasan 750ml","Singhasan 375ml","Singhasan 80ml",
+    "Rockford Reserve 750ml","Rockford Reserve 80ml",
+    "Rockford Classic 750ml",
+    "Artic 75ml","Artic 80ml","Artic 750ml",
+    "Artic-Green Apple 75ml","Artic-Green Apple 80ml",
+    "Customer"
+  ];
+
+  const aoa = [];
+  aoa.push([title]); // title row
+  aoa.push(["Date:", date]); // date row
+  aoa.push([]); // blank
+  aoa.push(headers);
+
+  Array.from(tableBody.querySelectorAll("tr")).forEach((tr)=>{
+    const row = [];
+    // S.No
+    row.push(tr.querySelector(".sno")?.innerText || "");
+    // next 6 editable cells
+    const tds = tr.querySelectorAll("td");
+    // tds: [sno, district, outlet, date, promoter, reporting, sales, (11 stock inputs wrap), customer, action]
+    // we will map by positions:
+    // index 1 -> district, 2->outlet, 3->date,4->promoter,5->reporting,6->sales
+    row.push(getCellText(tr,1)); // district
+    row.push(getCellText(tr,2)); // outlet
+    row.push(getCellText(tr,3)); // date
+    row.push(getCellText(tr,4)); // promoter
+    row.push(getCellText(tr,5)); // reporting
+    row.push(getCellText(tr,6)); // sales
+
+    // stocks: inputs at next positions (7..17) but each is inside td -> input.value
+    for(let i=7;i<=17;i++){
+      const cell = tds[i];
+      if(!cell){ row.push(""); continue; }
+      const inp = cell.querySelector("input");
+      row.push(inp ? inp.value : cell.innerText);
+    }
+
+    // customer (position 18)
+    row.push(getCellText(tr,18));
+
+    aoa.push(row);
+  });
+
+  return aoa;
+}
+
+/* helper to safely get text of nth td (0-based index) */
+function getCellText(tr, idx){
+  const tds = tr.querySelectorAll("td");
+  const td = tds[idx];
+  if(!td) return "";
+  if(td.querySelector("input")) return td.querySelector("input").value;
+  return td.innerText;
+}
+
+/* download as xlsx */
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  const aoa = tableToAoA();
+  if(aoa.length <= 4){ alert("Table is empty. Add at least one row."); return; }
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Stock Data");
+  const filename = `Stock_Data_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, filename);
+});
+
+/* expose simple download function for top button */
+function downloadExcel(){ document.getElementById("downloadBtn").click(); }
+
+/* initialize -- table empty, date pre-filled */
+refreshSerials();
+
+</script>
+</body>
+</html>
